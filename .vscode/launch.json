@@ -1,0 +1,13 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Sound",
+            "type": "java",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "projectName": "sound",
+            "mainClass": "name.ulbricht.sound/name.ulbricht.sound.SoundApplication"
+        }
+    ]
+}
