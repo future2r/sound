@@ -19,7 +19,7 @@ import javax.sound.sampled.SourceDataLine;
 public final class ToneGenerator implements AutoCloseable {
 
     /// Samples per second and channel.
-    private static final float SAMPLE_RATE = 48000f;
+    public static final float SAMPLE_RATE = 48000f;
 
     /// Bits per sample.
     private static final int SAMPLE_SIZE_IN_BITS = 16;
@@ -60,10 +60,17 @@ public final class ToneGenerator implements AutoCloseable {
     private double currentVolume;
     private double phase;
 
+    private final WaveformBuffer waveform = new WaveformBuffer();
+
     private volatile boolean running;
 
     private SourceDataLine line;
     private Thread thread;
+
+    /// {@return the buffer holding the most recently rendered samples}
+    public WaveformBuffer getWaveform() {
+        return this.waveform;
+    }
 
     /// Opens the audio output and starts rendering the tone.
     ///
@@ -165,13 +172,21 @@ public final class ToneGenerator implements AutoCloseable {
 
             // Constant power panning, so that the loudness stays the same across the stereo field
             final var angle = (this.currentPan + 1) / 2 * Math.PI / 2;
-            final var left = (short) (sample * Math.cos(angle) * SAMPLE_SCALE);
-            final var right = (short) (sample * Math.sin(angle) * SAMPLE_SCALE);
+            final var leftValue = sample * Math.cos(angle);
+            final var rightValue = sample * Math.sin(angle);
+
+            this.waveform.write((float) leftValue, (float) rightValue);
+
+            final var left = (short) (leftValue * SAMPLE_SCALE);
+            final var right = (short) (rightValue * SAMPLE_SCALE);
 
             block[index++] = (byte) left;
             block[index++] = (byte) (left >> 8);
             block[index++] = (byte) right;
             block[index++] = (byte) (right >> 8);
         }
+
+        // One barrier per block makes the whole block visible to the display at once
+        this.waveform.publish();
     }
 }

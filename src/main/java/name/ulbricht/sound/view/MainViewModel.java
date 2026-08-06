@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
 import name.ulbricht.sound.audio.ToneGenerator;
+import name.ulbricht.sound.audio.WaveformBuffer;
 
 /// Implements the model for the main view.
 ///
@@ -25,6 +26,9 @@ public final class MainViewModel {
 
     /// Volume change per notch of the mouse wheel.
     private static final double VOLUME_STEP = 0.05;
+
+    /// Time in seconds the waveform display covers.
+    private static final double WINDOW_TIME = 0.020;
 
     private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
@@ -93,6 +97,30 @@ public final class MainViewModel {
     /// {@return the volume from 0 for silence to 1 for full scale}
     public double getVolume() {
         return this.volume;
+    }
+
+    /// {@return the number of frames the waveform display covers}
+    public int getDisplayFrames() {
+        return (int) Math.min(Math.round(WINDOW_TIME * ToneGenerator.SAMPLE_RATE), WaveformBuffer.getCapacity());
+    }
+
+    /// {@return the number of frames to read for one picture}
+    ///
+    /// Larger than [#getDisplayFrames()], because the display has to look back a full period of the
+    /// lowest tone to find the point it starts drawing at.
+    public int getSampleFrames() {
+        // One extra frame, so a full period is always enclosed by two samples that can be compared
+        final var lookBack = (int) Math.ceil(ToneGenerator.SAMPLE_RATE / MIN_FREQUENCY) + 1;
+        return Math.min(getDisplayFrames() + lookBack, WaveformBuffer.getCapacity());
+    }
+
+    /// Copies the most recently rendered samples into the given arrays, oldest first.
+    ///
+    /// @param left  receives the samples of the left channel
+    /// @param right receives the samples of the right channel
+    /// @return the number of frames copied
+    public int readWaveform(final float[] left, final float[] right) {
+        return this.toneGenerator.getWaveform().read(left, right);
     }
 
     /// {@return the frequency as a text for display}

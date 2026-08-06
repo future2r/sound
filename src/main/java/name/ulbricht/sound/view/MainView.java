@@ -11,6 +11,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 /// The main view panel of the application.
 public final class MainView extends JPanel {
@@ -19,13 +20,18 @@ public final class MainView extends JPanel {
     private static final int LARGE_GAP = 8;
     private static final int SMALL_GAP = 4;
 
+    /// Delay between two repaints of the scope view in milliseconds.
+    private static final int REPAINT_INTERVAL = 16;
+
     private final MainViewModel viewModel = new MainViewModel();
 
     private final JLabel frequencyLabel = new JLabel();
     private final JLabel panLabel = new JLabel();
     private final JLabel volumeLabel = new JLabel();
 
-    private final JPanel controlSurface = new JPanel();
+    private final ScopeView scopeView = new ScopeView(this.viewModel);
+
+    private final Timer repaintTimer = new Timer(REPAINT_INTERVAL, _ -> this.scopeView.repaint());
 
     /// Creates a new main view.
     public MainView() {
@@ -34,7 +40,7 @@ public final class MainView extends JPanel {
                 VIEW_BORDER_WIDTH));
 
         add(createValuePanel(), BorderLayout.NORTH);
-        add(createControlSurface(), BorderLayout.CENTER);
+        add(this.scopeView, BorderLayout.CENTER);
         add(createHintLabel(), BorderLayout.SOUTH);
 
         bindViewModel();
@@ -43,8 +49,9 @@ public final class MainView extends JPanel {
         SwingUtilities.invokeLater(this::initializeControls);
     }
 
-    /// Stops the tone and releases the audio output.
+    /// Stops the display, the tone and releases the audio output.
     public void close() {
+        this.repaintTimer.stop();
         this.viewModel.close();
     }
 
@@ -62,15 +69,9 @@ public final class MainView extends JPanel {
         return valuePanel;
     }
 
-    /// Creates the surface the pointer is tracked on.
-    private JPanel createControlSurface() {
-        this.controlSurface.setBorder(BorderFactory.createLoweredSoftBevelBorder());
-        return this.controlSurface;
-    }
-
     /// Creates the label explaining the controls.
     private JLabel createHintLabel() {
-        return new JLabel("Move the pointer over the area to change pitch and panning, "
+        return new JLabel("Move the pointer over the curves to change pitch and panning, "
                 + "turn the mouse wheel to change the volume.");
     }
 
@@ -82,7 +83,7 @@ public final class MainView extends JPanel {
         // Track the pointer on the control surface. The listeners belong to the surface rather than
         // to the view, because Swing delivers a mouse event to the innermost component only and does
         // not pass it on to the parent.
-        this.controlSurface.addMouseMotionListener(new MouseMotionAdapter() {
+        this.scopeView.addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseMoved(final MouseEvent event) {
                 updatePointer(event);
@@ -95,10 +96,10 @@ public final class MainView extends JPanel {
         });
 
         // Turning the wheel away from the user yields a negative rotation but should raise the volume
-        this.controlSurface.addMouseWheelListener(event -> this.viewModel.changeVolume(-event.getWheelRotation()));
+        this.scopeView.addMouseWheelListener(event -> this.viewModel.changeVolume(-event.getWheelRotation()));
 
         // Keep the pointer position applied while a button is pressed on the surface
-        this.controlSurface.addMouseListener(new MouseAdapter() {
+        this.scopeView.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(final MouseEvent event) {
                 updatePointer(event);
@@ -124,14 +125,16 @@ public final class MainView extends JPanel {
         this.frequencyLabel.setText(this.viewModel.getFrequencyText());
         this.panLabel.setText(this.viewModel.getPanText());
         this.volumeLabel.setText(this.viewModel.getVolumeText());
+
+        this.repaintTimer.start();
     }
 
     /// Applies the pointer position of a mouse event to the view model.
     ///
     /// @param event the mouse event
     private void updatePointer(final MouseEvent event) {
-        final var width = this.controlSurface.getWidth() - 1;
-        final var height = this.controlSurface.getHeight() - 1;
+        final var width = this.scopeView.getWidth() - 1;
+        final var height = this.scopeView.getHeight() - 1;
         if (width <= 0 || height <= 0)
             return;
 
