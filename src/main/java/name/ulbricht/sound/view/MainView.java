@@ -14,6 +14,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 /// The main view panel of the application.
+@SuppressWarnings("serial") // Swing components of this application are never serialized
 public final class MainView extends JPanel {
 
     private static final int VIEW_BORDER_WIDTH = 12;
@@ -135,8 +136,9 @@ public final class MainView extends JPanel {
     private void updatePointer(final MouseEvent event) {
         final var width = this.scopeView.getWidth() - 1;
         final var height = this.scopeView.getHeight() - 1;
-        if (width <= 0 || height <= 0)
+        if (width <= 0 || height <= 0) {
             return;
+        }
 
         this.viewModel.setPointer((double) event.getX() / width, (double) event.getY() / height);
     }

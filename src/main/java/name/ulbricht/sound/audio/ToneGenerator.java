@@ -28,10 +28,10 @@ public final class ToneGenerator implements AutoCloseable {
     private static final int CHANNELS = 2;
 
     /// Bytes occupied by one frame, which holds one sample per channel.
-    private static final int BYTES_PER_FRAME = CHANNELS * SAMPLE_SIZE_IN_BITS / 8;
+    static final int BYTES_PER_FRAME = CHANNELS * SAMPLE_SIZE_IN_BITS / 8;
 
     /// Frames rendered per block. At 48 kHz this is about 5.3 ms of audio.
-    private static final int BLOCK_FRAMES = 256;
+    static final int BLOCK_FRAMES = 256;
 
     /// Number of blocks the line buffers, which defines the output latency.
     private static final int LINE_BLOCKS = 4;
@@ -76,13 +76,14 @@ public final class ToneGenerator implements AutoCloseable {
     ///
     /// @throws IllegalStateException if the audio output is not available
     public void start() {
-        if (this.running)
+        if (this.running) {
             return;
+        }
 
         try {
             this.line = AudioSystem.getSourceDataLine(FORMAT);
             this.line.open(FORMAT, LINE_BLOCKS * BLOCK_FRAMES * BYTES_PER_FRAME);
-        } catch (LineUnavailableException ex) {
+        } catch (final LineUnavailableException ex) {
             throw new IllegalStateException("Audio output is not available", ex);
         }
         this.line.start();
@@ -98,8 +99,9 @@ public final class ToneGenerator implements AutoCloseable {
     /// Stops rendering and releases the audio output.
     @Override
     public void close() {
-        if (!this.running)
+        if (!this.running) {
             return;
+        }
 
         this.running = false;
 
@@ -156,7 +158,7 @@ public final class ToneGenerator implements AutoCloseable {
     /// signal rather than a sequence of independent buffers.
     ///
     /// @param block the buffer to fill
-    private void renderBlock(final byte[] block) {
+    void renderBlock(final byte[] block) {
         var index = 0;
 
         for (var frame = 0; frame < BLOCK_FRAMES; frame++) {
@@ -165,8 +167,9 @@ public final class ToneGenerator implements AutoCloseable {
             this.currentVolume += (this.targetVolume - this.currentVolume) * SMOOTHING_COEFFICIENT;
 
             this.phase += 2 * Math.PI * this.currentFrequency / SAMPLE_RATE;
-            if (this.phase >= 2 * Math.PI)
+            if (this.phase >= 2 * Math.PI) {
                 this.phase -= 2 * Math.PI;
+            }
 
             final var sample = Math.sin(this.phase) * this.currentVolume;
 

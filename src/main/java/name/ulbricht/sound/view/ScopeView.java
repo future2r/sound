@@ -14,6 +14,7 @@ import javax.swing.JPanel;
 /// This component doubles as the surface the pointer is tracked on. The curves are painted by the
 /// component itself rather than by nested components on purpose: Swing delivers a mouse event to the
 /// innermost component only, so an embedded panel would make the pointer control dead in its area.
+@SuppressWarnings("serial") // Swing components of this application are never serialized
 public final class ScopeView extends JPanel {
 
     /// Gap between the two curves.
@@ -55,8 +56,9 @@ public final class ScopeView extends JPanel {
         final var insets = getInsets();
         final var width = getWidth() - insets.left - insets.right;
         final var height = getHeight() - insets.top - insets.bottom;
-        if (width < MIN_AREA_SIZE || height < MIN_AREA_SIZE)
+        if (width < MIN_AREA_SIZE || height < MIN_AREA_SIZE) {
             return;
+        }
 
         final var count = this.viewModel.readWaveform(this.left, this.right);
         final var start = findTrigger(count);
@@ -95,8 +97,9 @@ public final class ScopeView extends JPanel {
         var previous = this.left[0] + this.right[0];
         for (var index = 0; index < last; index++) {
             final var current = this.left[index + 1] + this.right[index + 1];
-            if (previous <= 0 && current > 0)
+            if (previous <= 0 && current > 0) {
                 return index + (double) -previous / (current - previous);
+            }
             previous = current;
         }
 
@@ -134,8 +137,9 @@ public final class ScopeView extends JPanel {
         g2.setColor(LABEL_COLOR);
         g2.drawString(label, area.x + 4, area.y + g2.getFontMetrics().getAscent());
 
-        if (count <= 1)
+        if (count <= 1) {
             return;
+        }
 
         final var step = (double) this.displayFrames / area.width;
         final var steps = Math.max((int) Math.ceil(step) + 1, 2);
@@ -171,10 +175,12 @@ public final class ScopeView extends JPanel {
     /// @return the interpolated sample
     private static float interpolate(final float[] samples, final int count, final double position) {
         final var index = (int) Math.floor(position);
-        if (index < 0)
+        if (index < 0) {
             return samples[0];
-        if (index >= count - 1)
+        }
+        if (index >= count - 1) {
             return samples[count - 1];
+        }
 
         final var previous = samples[Math.max(index - 1, 0)];
         final var start = samples[index];

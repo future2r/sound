@@ -10,13 +10,15 @@ import javax.swing.UnsupportedLookAndFeelException;
 
 import name.ulbricht.sound.view.MainView;
 
-/// Entry point of the Sound application.
-public final class SoundApplication {
+/// Application setup of Sound: sets the system look and feel, shows the main window and releases
+/// the audio output when the window is closed.
+public final class SoundApp {
 
-    /// Launches the application.
-    ///
-    /// @param args the command-line arguments
-    static void main(String[] args) {
+    private SoundApp() {
+    }
+
+    /// Sets the system look and feel and shows the main window on the event dispatch thread.
+    static void launch() {
         // Use the system look and feel
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
@@ -24,13 +26,14 @@ public final class SoundApplication {
             // Fall back to the default look and feel
         }
 
-        SwingUtilities.invokeLater(SoundApplication::createAndShowGui);
+        SwingUtilities.invokeLater(SoundApp::createAndShowGui);
     }
 
     /// Creates and shows the main application window.
     private static void createAndShowGui() {
         final var frame = new JFrame("Sound");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        AppIcons.apply(frame);
 
         final var mainView = new MainView();
         frame.setContentPane(mainView);

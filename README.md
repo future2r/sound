@@ -1,11 +1,7 @@
-# Sound on Java Platform
+# Sound
 
-## Introduction
-
-This is an example application exploring continuous, situation-dependent sound generation:
-
-* Java Platform
-* Swing GUI Framework
+An example application exploring continuous, situation-dependent sound generation with Java 27,
+Java Sound (`javax.sound.sampled`) and Swing.
 
 The idea is a sound that never stops but keeps changing with the situation - like an engine sound
 that follows speed and revolutions per minute. Such a sound is not played as a fixed file. Instead
@@ -16,55 +12,36 @@ controlling parameters within each block.
 stereo position and volume are controlled with the mouse, and the window displays the samples that
 are actually being sent to the audio output.
 
-## Prerequisites
+## Requirements
 
-Install VS Code:
+- JDK 27, with `JAVA_HOME` pointing to it: Maven runs on it.
+- An entry for this JDK in `~/.m2/toolchains.xml`: compiling, testing, running and packaging use it.
 
-    winget install --id Microsoft.VisualStudioCode
+  ```xml
+  <toolchains>
+      <toolchain>
+          <type>jdk</type>
+          <provides>
+              <version>27</version>
+          </provides>
+          <configuration>
+              <jdkHome>/path/to/jdk-27</jdkHome>
+          </configuration>
+      </toolchain>
+  </toolchains>
+  ```
 
-Install VS Code extensions:
+Maven itself is provided by the Maven Wrapper.
 
-    code --install-extension vscjava.vscode-java-pack
-    code --install-extension redhat.vscode-xml
+## Build and run
 
-Install Java Development Kit (JDK):
+| Command | Result |
+|---|---|
+| `./mvnw verify` | Compiles (warnings are errors), checks the code style with Checkstyle, runs the tests, checks the Javadoc for completeness |
+| `./mvnw compile exec:exec` | Starts the application |
+| `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Sound`) and its ZIP |
 
-    winget install --id Microsoft.OpenJDK.25
-
-## Workspace
-
-Open the workspace in VS Code:
-
-    File > Open Workspace from File... > Sound.code-workspace
-
-This workspace contains editor settings, Maven configuration and extension recommendations.
-
-Configure JDK in your user settings:
-
-    "java.jdt.ls.java.home": "C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot",
-    "java.home": "C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot",
-    "java.configuration.runtimes": [
-        {
-            "name": "JavaSE-25",
-            "path": "C:/Program Files/Microsoft/jdk-25.0.4.7-hotspot"
-        }
-    ]
-
-One debug launch configuration is available (F5):
-
-* **Sound** - Starts the application
-
-## Build and Run
-
-Build the project:
-
-    ./mvnw clean package
-
-Run the application from VS Code using the launch configuration (F5).
-
-Alternatively, run it from the command line (requires `JAVA_HOME` to be set and a prior build):
-
-    java --module-path target/lib --module name.ulbricht.sound
+On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 ## Usage
 
@@ -155,15 +132,36 @@ A few properties of the implementation are load-bearing:
 * The oscillator phase is a field and continues across block boundaries. The tone is one continuous
   signal, not a sequence of independent buffers - the block is only a transport window.
 
+## Icons
+
+The application icon shows a sine wave running from a loudspeaker. It is drawn with Java2D by
+`tools/IconGenerator.java`, a single-file program outside the Maven sources. Run it from the project
+root with JDK 27 to regenerate all icon files:
+
+```
+java tools/IconGenerator.java
+```
+
+It overwrites:
+
+* `src/main/resources/name/ulbricht/sound/icons/app-<size>.png` - the window icons in 16, 20, 24, 32,
+  40, 48, 64, 128 and 256 pixels, set on the main window by `AppIcons`
+* `src/packaging/windows/sound.ico`, `src/packaging/linux/sound.png` and
+  `src/packaging/macos/sound.icns` - the icons `jpackage` gives the packaged application
+
+The generated files are committed; never edit them by hand.
+
 ## Project Structure
 
 The project is organized as a single-module Maven project:
 
-* `pom.xml` - Build configuration, targets Java 25, no third-party dependencies
+* `pom.xml` - Build configuration, targets Java 27, no runtime dependencies
 * `src/main/java/module-info.java` - Java module `name.ulbricht.sound`
 * `src/main/java/name/ulbricht/sound/` - Application code
-    * `SoundApplication` - Entry point, sets the system look and feel, shows the main window and
+    * `Main` - Entry point, only starts `SoundApp`
+    * `SoundApp` - Application setup: sets the system look and feel, shows the main window and
       releases the audio output when the window is closed
+    * `AppIcons` - Loads the application icon in all sizes and sets it on a window
 * `src/main/java/name/ulbricht/sound/audio/` - Audio synthesis and output
     * `ToneGenerator` - Owns the output line and the render thread, produces the sine tone
     * `WaveformBuffer` - Lock-free ring buffer handing the rendered samples to the display
@@ -173,7 +171,14 @@ The project is organized as a single-module Maven project:
     * `MainViewModel` - Backs `MainView`, owns the `ToneGenerator`, maps pointer positions to audio
       parameters and exposes them as bound properties over `PropertyChangeSupport`
     * `ScopeView` - Draws both waveforms and is the surface the pointer is tracked on
+* `src/main/resources/name/ulbricht/sound/icons/` - The window icons, generated
+* `src/test/java/name/ulbricht/sound/` - Test of the generated icon files; it reads them with `ImageIO`
+  and needs no display
+* `src/test/java/name/ulbricht/sound/audio/` - Unit tests for the tone generator and the waveform
+  buffer; they render blocks directly and need no audio device
+* `src/packaging/` - The icons for `jpackage`, generated
+* `tools/IconGenerator.java` - Draws the application icon and writes all icon files
 
-The build produces the application JAR in `target/lib` and copies the runtime dependencies next to
-it, so the application can be started from the module path.
+## License
 
+[MIT License](LICENSE)

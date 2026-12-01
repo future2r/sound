@@ -73,15 +73,15 @@ public final class MainViewModel {
     /// @param horizontalRatio the horizontal position from 0 for the left edge to 1 for the right edge
     /// @param verticalRatio   the vertical position from 0 for the top edge to 1 for the bottom edge
     public void setPointer(final double horizontalRatio, final double verticalRatio) {
-        setFrequency(toFrequency(clamp(verticalRatio, 0, 1)));
-        setPan(clamp(horizontalRatio, 0, 1) * 2 - 1);
+        setFrequency(toFrequency(Math.clamp(verticalRatio, 0, 1)));
+        setPan(Math.clamp(horizontalRatio, 0, 1) * 2 - 1);
     }
 
     /// Changes the volume by the given number of steps.
     ///
     /// @param steps the number of steps, positive to increase the volume
     public void changeVolume(final int steps) {
-        setVolume(clamp(this.volume + steps * VOLUME_STEP, 0, 1));
+        setVolume(Math.clamp(this.volume + steps * VOLUME_STEP, 0, 1));
     }
 
     /// {@return the frequency in Hertz}
@@ -131,8 +131,9 @@ public final class MainViewModel {
     /// {@return the stereo position as a text for display}
     public String getPanText() {
         final var percent = (int) Math.round(Math.abs(this.pan) * 100);
-        if (percent == 0)
+        if (percent == 0) {
             return "center";
+        }
         return "%s %d %%".formatted(this.pan < 0 ? "left" : "right", percent);
     }
 
@@ -179,15 +180,5 @@ public final class MainViewModel {
     /// @return the frequency in Hertz
     private static double toFrequency(final double verticalRatio) {
         return MIN_FREQUENCY * Math.pow(MAX_FREQUENCY / MIN_FREQUENCY, 1 - verticalRatio);
-    }
-
-    /// Limits a value to the given range.
-    ///
-    /// @param value the value to limit
-    /// @param min   the lower bound
-    /// @param max   the upper bound
-    /// @return the limited value
-    private static double clamp(final double value, final double min, final double max) {
-        return Math.min(Math.max(value, min), max);
     }
 }
