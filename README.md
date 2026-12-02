@@ -3,6 +3,8 @@
 An example application exploring continuous, situation-dependent sound generation with Java 27,
 Java Sound (`javax.sound.sampled`) and Swing.
 
+![Sound: pitch, panning and volume above the two waveforms of the left and the right channel](docs/screenshot.png)
+
 The idea is a sound that never stops but keeps changing with the situation - like an engine sound
 that follows speed and revolutions per minute. Such a sound is not played as a fixed file. Instead
 the application continuously feeds small blocks of samples to the audio system and interpolates the
@@ -42,6 +44,9 @@ Maven itself is provided by the Maven Wrapper.
 | `./mvnw -Ppackage package` | Runtime image (`target/image`), application folder (`target/dist/Sound`) and its ZIP |
 
 On Windows use `mvnw.cmd` instead of `./mvnw`.
+
+The picture at the top of this file is rendered without a window and without playing a sound:
+`./mvnw test -Dtest=ReadmeScreenshotTest -Dscreenshot=docs/screenshot.png`.
 
 ## Usage
 
@@ -175,7 +180,11 @@ The project is organized as a single-module Maven project:
 * `src/test/java/name/ulbricht/sound/` - Test of the generated icon files; it reads them with `ImageIO`
   and needs no display
 * `src/test/java/name/ulbricht/sound/audio/` - Unit tests for the tone generator and the waveform
-  buffer; they render blocks directly and need no audio device
+  buffer; they render blocks directly and need no audio device. `ToneRendering` does the same for
+  tests in other packages
+* `src/test/java/name/ulbricht/sound/view/` - `ReadmeScreenshotTest`, which renders `docs/screenshot.png`; it
+  runs only with `-Dscreenshot=...`
+* `docs/screenshot.png` - The picture at the top of this file, generated
 * `src/packaging/` - The icons for `jpackage`, generated
 * `tools/IconGenerator.java` - Draws the application icon and writes all icon files
 

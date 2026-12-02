@@ -24,18 +24,30 @@ public final class MainView extends JPanel {
     /// Delay between two repaints of the scope view in milliseconds.
     private static final int REPAINT_INTERVAL = 16;
 
-    private final MainViewModel viewModel = new MainViewModel();
+    private final MainViewModel viewModel;
 
     private final JLabel frequencyLabel = new JLabel();
     private final JLabel panLabel = new JLabel();
     private final JLabel volumeLabel = new JLabel();
 
-    private final ScopeView scopeView = new ScopeView(this.viewModel);
+    private final ScopeView scopeView;
 
-    private final Timer repaintTimer = new Timer(REPAINT_INTERVAL, _ -> this.scopeView.repaint());
+    private final Timer repaintTimer;
 
-    /// Creates a new main view.
+    /// Creates a new main view and starts the tone.
     public MainView() {
+        this(new MainViewModel());
+    }
+
+    /// Creates a main view for the given view model; used to render the view off-screen with a
+    /// view model that plays nothing.
+    ///
+    /// @param viewModel the view model to show
+    MainView(final MainViewModel viewModel) {
+        this.viewModel = viewModel;
+        this.scopeView = new ScopeView(viewModel);
+        this.repaintTimer = new Timer(REPAINT_INTERVAL, _ -> this.scopeView.repaint());
+
         setLayout(new BorderLayout(LARGE_GAP, LARGE_GAP));
         setBorder(BorderFactory.createEmptyBorder(VIEW_BORDER_WIDTH, VIEW_BORDER_WIDTH, VIEW_BORDER_WIDTH,
                 VIEW_BORDER_WIDTH));

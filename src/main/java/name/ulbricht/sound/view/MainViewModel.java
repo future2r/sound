@@ -32,7 +32,7 @@ public final class MainViewModel {
 
     private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
 
-    private final ToneGenerator toneGenerator = new ToneGenerator();
+    private final ToneGenerator toneGenerator;
 
     private double frequency = 440;
     private double pan;
@@ -40,10 +40,19 @@ public final class MainViewModel {
 
     /// Creates a new instance of the main view model and starts the tone.
     public MainViewModel() {
+        this(new ToneGenerator());
+        this.toneGenerator.start();
+    }
+
+    /// Creates a view model for the given tone generator without starting it, so that nothing is
+    /// played; used to render the view off-screen.
+    ///
+    /// @param toneGenerator the tone generator to control
+    MainViewModel(final ToneGenerator toneGenerator) {
+        this.toneGenerator = toneGenerator;
         this.toneGenerator.setFrequency(this.frequency);
         this.toneGenerator.setPan(this.pan);
         this.toneGenerator.setVolume(this.volume);
-        this.toneGenerator.start();
     }
 
     /// Stops the tone and releases the audio output.
