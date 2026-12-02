@@ -79,7 +79,7 @@ public final class IconGenerator {
         final var foreground = new Color(0xF4F6FA);
         final var accent = new Color(0x4DD0E1);
 
-        // Background: the rounded square shared with the sibling project synthesizer
+        // Background: a rounded square with a vertical gradient
         final var inset = size * 0.03;
         final var extent = size - 2 * inset;
         g.setPaint(new GradientPaint(0, (float) inset, background, 0, (float) (size - inset), backgroundDark));
