@@ -76,6 +76,8 @@
         <app.version>1.0.0</app.version>
         <!-- jpackage icon arguments, set in the platform profiles of projects with an icon; empty: the Java icon -->
         <app.icon.args/>
+        <!-- jpackage arguments for files delivered with the application, such as examples; empty: none -->
+        <app.content.args/>
     </properties>
 
     <dependencyManagement>
@@ -497,9 +499,9 @@
                                 </goals>
                                 <configuration>
                                     <executable>jpackage</executable>
-                                    <!-- one string, so that an empty ${app.icon.args} adds no argument -->
+                                    <!-- one string, so that empty ${app.icon.args} and ${app.content.args} add no argument -->
                                     <arguments combine.self="override"/>
-                                    <commandlineArgs>--type app-image --name "${app.name}" --app-version ${app.version} --description "${project.description}" ${app.icon.args} --runtime-image "${project.build.directory}/image" --module ${main.module}/${main.class} --dest "${project.build.directory}/dist"</commandlineArgs>
+                                    <commandlineArgs>--type app-image --name "${app.name}" --app-version ${app.version} --description "${project.description}" ${app.icon.args} ${app.content.args} --runtime-image "${project.build.directory}/image" --module ${main.module}/${main.class} --dest "${project.build.directory}/dist"</commandlineArgs>
                                 </configuration>
                             </execution>
                         </executions>
