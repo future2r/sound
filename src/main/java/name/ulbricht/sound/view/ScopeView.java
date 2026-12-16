@@ -14,6 +14,8 @@ import javax.swing.JPanel;
 /// This component doubles as the surface the pointer is tracked on. The curves are painted by the
 /// component itself rather than by nested components on purpose: Swing delivers a mouse event to the
 /// innermost component only, so an embedded panel would make the pointer control dead in its area.
+///
+/// @serial exclude
 @SuppressWarnings("serial") // Swing components of this application are never serialized
 public final class ScopeView extends JPanel {
 

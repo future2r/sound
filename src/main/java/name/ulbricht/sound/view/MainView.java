@@ -13,6 +13,8 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 /// The main view panel of the application.
+///
+/// @serial exclude
 @SuppressWarnings("serial") // Swing components of this application are never serialized
 public final class MainView extends JPanel {
 

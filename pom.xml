@@ -272,17 +272,6 @@
                         <arg>-Werror</arg>
                     </compilerArgs>
                 </configuration>
-                <executions>
-                    <!-- Main code only: javadoc skips the packages the module does not export, so javac checks them. -->
-                    <execution>
-                        <id>default-compile</id>
-                        <configuration>
-                            <compilerArgs combine.children="append">
-                                <arg>-Xdoclint:all/protected</arg>
-                            </compilerArgs>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -303,8 +292,9 @@
                 </configuration>
             </plugin>
             <!--
-                The API documentation of the exported packages, in target/reports/apidocs; any warning
-                fails the build. The compiler checks the doc comments of the other packages.
+                Javadoc completeness and correctness: doclint checks every public and protected
+                element of the main code; any warning fails the build. The API documentation
+                lands in target/reports/apidocs.
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -313,6 +303,10 @@
                     <doclint>all</doclint>
                     <failOnWarnings>true</failOnWarnings>
                     <quiet>true</quiet>
+                    <!-- also packages the module does not export -->
+                    <additionalOptions>
+                        <additionalOption>--show-packages=all</additionalOption>
+                    </additionalOptions>
                 </configuration>
                 <executions>
                     <execution>
