@@ -108,9 +108,9 @@ public final class ScopeView extends JPanel {
 
     /// Draws the samples of one channel into the given area.
     ///
-    /// One pixel column covers more than one sample, so the column shows the minimum and the maximum
-    /// of the signal across it. Picking a single sample per column instead would undersample the
-    /// signal and paint a misleading picture at high frequencies.
+    /// Unless the window is very wide, a pixel column covers more than one sample, so the column shows
+    /// the minimum and the maximum of the signal across it. Picking a single sample per column instead
+    /// would undersample the signal and paint a misleading picture at high frequencies.
     ///
     /// The column is scanned at evenly spaced fractional positions rather than at the whole samples
     /// falling inside it. Whole samples would make the picture depend on where the start position sits
@@ -164,20 +164,17 @@ public final class ScopeView extends JPanel {
     /// Reads the signal at a fractional position.
     ///
     /// Interpolates with a cubic curve through four samples. A straight line between two samples would
-    /// be off by about a tenth of a pixel at the highest tone, where a period covers only 29 samples.
+    /// be off by about a tenth of a pixel at the highest tone, where a period covers only 27 samples.
     /// That error changes with the position of the sample grid and would therefore make the rounded
-    /// pixel row flip back and forth between pictures. The cubic error is smaller by three orders of
-    /// magnitude and stays invisible.
+    /// pixel row flip back and forth between pictures. The cubic error is about 30 times smaller, so
+    /// this rarely happens.
     ///
     /// @param samples  the samples of the channel
     /// @param count    the number of valid samples
-    /// @param position the position to read at
+    /// @param position the position to read at, not negative
     /// @return the interpolated sample
     private static float interpolate(final float[] samples, final int count, final double position) {
-        final var index = (int) Math.floor(position);
-        if (index < 0) {
-            return samples[0];
-        }
+        final var index = (int) position;
         if (index >= count - 1) {
             return samples[count - 1];
         }

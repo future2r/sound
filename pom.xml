@@ -54,7 +54,6 @@
         <maven-toolchains-plugin.version>3.3.0</maven-toolchains-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
-        <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
         <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
         <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
         <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
@@ -168,11 +167,6 @@
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-dependency-plugin</artifactId>
-                    <version>${maven-dependency-plugin.version}</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-javadoc-plugin</artifactId>
                     <version>${maven-javadoc-plugin.version}</version>
                 </plugin>
@@ -278,6 +272,17 @@
                         <arg>-Werror</arg>
                     </compilerArgs>
                 </configuration>
+                <executions>
+                    <!-- Main code only: javadoc skips the packages the module does not export, so javac checks them. -->
+                    <execution>
+                        <id>default-compile</id>
+                        <configuration>
+                            <compilerArgs combine.children="append">
+                                <arg>-Xdoclint:all/protected</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -298,9 +303,8 @@
                 </configuration>
             </plugin>
             <!--
-                Javadoc completeness and correctness: doclint checks every public and protected
-                element of the main code; any warning fails the build. The API documentation
-                lands in target/reports/apidocs.
+                The API documentation of the exported packages, in target/reports/apidocs; any warning
+                fails the build. The compiler checks the doc comments of the other packages.
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -336,7 +340,7 @@
 
     <profiles>
         <!--
-            The JavaFX classifier of this platform, used to copy the platform jars for jlink.
+            The name of this platform, used in the name of the ZIP, and the icon for jpackage.
             Other platforms get no profile; the package profile then stops with a message.
         -->
         <profile>
@@ -348,7 +352,7 @@
                 </os>
             </activation>
             <properties>
-                <javafx.platform>win</javafx.platform>
+                <app.platform>win</app.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/windows/sound.ico"</app.icon.args>
             </properties>
         </profile>
@@ -362,7 +366,7 @@
                 </os>
             </activation>
             <properties>
-                <javafx.platform>linux</javafx.platform>
+                <app.platform>linux</app.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/linux/sound.png"</app.icon.args>
             </properties>
         </profile>
@@ -376,7 +380,7 @@
                 </os>
             </activation>
             <properties>
-                <javafx.platform>linux-aarch64</javafx.platform>
+                <app.platform>linux-aarch64</app.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/linux/sound.png"</app.icon.args>
             </properties>
         </profile>
@@ -389,7 +393,7 @@
                 </os>
             </activation>
             <properties>
-                <javafx.platform>mac</javafx.platform>
+                <app.platform>mac</app.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/macos/sound.icns"</app.icon.args>
             </properties>
         </profile>
@@ -402,7 +406,7 @@
                 </os>
             </activation>
             <properties>
-                <javafx.platform>mac-aarch64</javafx.platform>
+                <app.platform>mac-aarch64</app.platform>
                 <app.icon.args>--icon "${project.basedir}/src/packaging/macos/sound.icns"</app.icon.args>
             </properties>
         </profile>
@@ -427,7 +431,7 @@
                                 <configuration>
                                     <rules>
                                         <requireProperty>
-                                            <property>javafx.platform</property>
+                                            <property>app.platform</property>
                                             <message>No platform profile matches ${os.name} ${os.arch}; packaging is not supported here.</message>
                                         </requireProperty>
                                     </rules>
@@ -455,29 +459,7 @@
                                         <fileset>
                                             <directory>${project.build.directory}/dist</directory>
                                         </fileset>
-                                        <fileset>
-                                            <directory>${project.build.directory}/modules</directory>
-                                        </fileset>
                                     </filesets>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <!-- The platform jars of the runtime dependencies (the plain JavaFX jars are empty). -->
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-dependency-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>copy-modules</id>
-                                <phase>package</phase>
-                                <goals>
-                                    <goal>copy-dependencies</goal>
-                                </goals>
-                                <configuration>
-                                    <includeScope>runtime</includeScope>
-                                    <classifier>${javafx.platform}</classifier>
-                                    <outputDirectory>${project.build.directory}/modules</outputDirectory>
                                 </configuration>
                             </execution>
                         </executions>
@@ -495,8 +477,7 @@
                                 <configuration>
                                     <executable>jlink</executable>
                                     <!-- one string, so that an empty ${jlink.options} adds no argument -->
-                                    <arguments combine.self="override"/>
-                                    <commandlineArgs>--module-path "${project.build.directory}/modules${path.separator}${project.build.outputDirectory}" --add-modules ${jlink.modules} ${jlink.options} --strip-debug --no-header-files --no-man-pages --output "${project.build.directory}/image"</commandlineArgs>
+                                    <commandlineArgs>--module-path "${project.build.outputDirectory}" --add-modules ${jlink.modules} ${jlink.options} --strip-debug --no-header-files --no-man-pages --output "${project.build.directory}/image"</commandlineArgs>
                                 </configuration>
                             </execution>
                             <execution>
@@ -508,7 +489,6 @@
                                 <configuration>
                                     <executable>jpackage</executable>
                                     <!-- one string, so that empty ${app.icon.args} and ${app.content.args} add no argument -->
-                                    <arguments combine.self="override"/>
                                     <commandlineArgs>--type app-image --name "${app.name}" --app-version ${app.version} --description "${project.description}" ${app.icon.args} ${app.content.args} --runtime-image "${project.build.directory}/image" --module ${main.module}/${main.class} --dest "${project.build.directory}/dist"</commandlineArgs>
                                 </configuration>
                             </execution>
@@ -531,7 +511,7 @@
                                         explicitly, so that they run after unpacking on Linux and macOS.
                                     -->
                                     <target>
-                                        <zip destfile="${project.build.directory}/${project.artifactId}-${project.version}-${javafx.platform}.zip">
+                                        <zip destfile="${project.build.directory}/${project.artifactId}-${project.version}-${app.platform}.zip">
                                             <zipfileset dir="${project.build.directory}/dist" excludes="${app.executables}"/>
                                             <zipfileset dir="${project.build.directory}/dist" includes="${app.executables}" filemode="755"/>
                                         </zip>

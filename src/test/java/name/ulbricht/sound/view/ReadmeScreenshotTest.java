@@ -32,7 +32,7 @@ class ReadmeScreenshotTest {
     private static final int HEIGHT = 461;
 
     /// Pointer position on the scope, as fractions of its width and height: a bit to the left
-    /// (louder on the left channel) and a bit above the middle (a few hundred Hertz).
+    /// (louder on the left channel) and a bit below the middle (a few hundred Hertz).
     private static final double POINTER_X = 0.3;
     private static final double POINTER_Y = 0.55;
 
@@ -44,14 +44,11 @@ class ReadmeScreenshotTest {
         final var defaultLocale = Locale.getDefault();
         Locale.setDefault(Locale.US);
         try {
-            final var view = new AtomicReference<MainView>();
-            SwingUtilities.invokeAndWait(() -> view.set(createView()));
-            // The view fills its labels in a task it queues on the event dispatch thread; this task
-            // runs after it
             final var image = new AtomicReference<BufferedImage>();
             SwingUtilities.invokeAndWait(() -> {
-                image.set(paint(view.get()));
-                view.get().close();
+                final var view = createView();
+                image.set(paint(view));
+                view.close();
             });
             ImageIO.write(image.get(), "png", file.toFile());
         } finally {

@@ -10,7 +10,6 @@ import java.beans.PropertyChangeEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 /// The main view panel of the application.
@@ -35,6 +34,8 @@ public final class MainView extends JPanel {
     private final Timer repaintTimer;
 
     /// Creates a new main view and starts the tone.
+    ///
+    /// @throws IllegalStateException if the audio output is not available
     public MainView() {
         this(new MainViewModel());
     }
@@ -57,9 +58,7 @@ public final class MainView extends JPanel {
         add(createHintLabel(), BorderLayout.SOUTH);
 
         bindViewModel();
-
-        // Initialize the controls after the view is shown
-        SwingUtilities.invokeLater(this::initializeControls);
+        initializeControls();
     }
 
     /// Stops the display, the tone and releases the audio output.
@@ -111,7 +110,7 @@ public final class MainView extends JPanel {
         // Turning the wheel away from the user yields a negative rotation but should raise the volume
         this.scopeView.addMouseWheelListener(event -> this.viewModel.changeVolume(-event.getWheelRotation()));
 
-        // Keep the pointer position applied while a button is pressed on the surface
+        // Apply the position of a press as well, which need not follow a movement
         this.scopeView.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(final MouseEvent event) {
@@ -133,7 +132,7 @@ public final class MainView extends JPanel {
         }
     }
 
-    /// Initializes the controls after the view is shown.
+    /// Shows the initial values and starts the display.
     private void initializeControls() {
         this.frequencyLabel.setText(this.viewModel.getFrequencyText());
         this.panLabel.setText(this.viewModel.getPanText());

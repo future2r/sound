@@ -4,7 +4,6 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
 import name.ulbricht.sound.audio.ToneGenerator;
-import name.ulbricht.sound.audio.WaveformBuffer;
 
 /// Implements the model for the main view.
 ///
@@ -39,6 +38,8 @@ public final class MainViewModel {
     private double volume = 0.3;
 
     /// Creates a new instance of the main view model and starts the tone.
+    ///
+    /// @throws IllegalStateException if the audio output is not available
     public MainViewModel() {
         this(new ToneGenerator());
         this.toneGenerator.start();
@@ -65,13 +66,6 @@ public final class MainViewModel {
     /// @param listener the listener to add
     public void addPropertyChangeListener(final PropertyChangeListener listener) {
         this.propertyChangeSupport.addPropertyChangeListener(listener);
-    }
-
-    /// Removes a property change listener.
-    ///
-    /// @param listener the listener to remove
-    public void removePropertyChangeListener(final PropertyChangeListener listener) {
-        this.propertyChangeSupport.removePropertyChangeListener(listener);
     }
 
     /// Applies a pointer position to frequency and stereo position.
@@ -110,7 +104,7 @@ public final class MainViewModel {
 
     /// {@return the number of frames the waveform display covers}
     public int getDisplayFrames() {
-        return (int) Math.min(Math.round(WINDOW_TIME * ToneGenerator.SAMPLE_RATE), WaveformBuffer.getCapacity());
+        return (int) Math.round(WINDOW_TIME * ToneGenerator.SAMPLE_RATE);
     }
 
     /// {@return the number of frames to read for one picture}
@@ -120,7 +114,7 @@ public final class MainViewModel {
     public int getSampleFrames() {
         // One extra frame, so a full period is always enclosed by two samples that can be compared
         final var lookBack = (int) Math.ceil(ToneGenerator.SAMPLE_RATE / MIN_FREQUENCY) + 1;
-        return Math.min(getDisplayFrames() + lookBack, WaveformBuffer.getCapacity());
+        return getDisplayFrames() + lookBack;
     }
 
     /// Copies the most recently rendered samples into the given arrays, oldest first.

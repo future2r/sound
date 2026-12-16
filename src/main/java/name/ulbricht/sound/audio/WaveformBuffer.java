@@ -7,9 +7,9 @@ package name.ulbricht.sound.audio;
 /// memory barrier and calls [#publish()] once per block. Only that single volatile write makes the
 /// block visible to the reader, so the cost per block is one store rather than one store per sample.
 ///
-/// The capacity is several times the window a reader asks for, so the writer cannot catch up with a
-/// reader in the middle of a copy. The remaining race is benign: at worst a single frame of the
-/// display mixes samples from two blocks.
+/// The capacity is more than twice the window the display asks for, so the writer catches up with a
+/// reader only if a single copy takes longer than about 47 ms. Even then the race is benign: a single
+/// picture mixes older and newer samples.
 public final class WaveformBuffer {
 
     /// Number of frames the buffer holds per channel. A power of two, so the index wraps with a mask.
@@ -27,8 +27,12 @@ public final class WaveformBuffer {
     /// Frames visible to a reader.
     private volatile long published;
 
+    /// Creates an empty buffer.
+    public WaveformBuffer() {
+    }
+
     /// {@return the number of frames the buffer holds per channel}
-    public static int getCapacity() {
+    static int getCapacity() {
         return CAPACITY;
     }
 

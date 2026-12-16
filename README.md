@@ -61,7 +61,10 @@ the waveforms:
 | Mouse wheel | Volume | 0 % to 100 % in steps of 5 % |
 
 The mapping is absolute: a position on the area always means the same values, so the area works like
-an XY pad. Moving the pointer off the area leaves the tone at its last values.
+an XY pad. Moving the pointer off the area leaves the tone at its last values, unless a mouse button
+is held down: then the tone keeps following the pointer, and the nearest edge counts.
+
+If no audio output is available, the application shows an error message and ends.
 
 The pitch mapping is logarithmic, so equal distances change the pitch by equal intervals. Panning
 uses a constant power law, which keeps the perceived loudness the same across the stereo field.
@@ -79,9 +82,9 @@ and the waveform glides to its new shape instead of jumping.
   Panning is visible in the two amplitudes, which move in opposite directions.
 * The visible window is 20 ms wide. That is about one period at 55 Hz and about 35 periods at
   1760 Hz, where the curve becomes a dense band.
-* A pixel column covers more than one sample, so the column is drawn from the minimum to the maximum
-  of the signal across it. Picking a single sample per column instead would undersample the signal and
-  paint a misleading picture at high frequencies.
+* At the initial window size a pixel column covers more than one sample, so the column is drawn from
+  the minimum to the maximum of the signal across it. Picking a single sample per column instead would
+  undersample the signal and paint a misleading picture at high frequencies.
 * The picture is **triggered**: it does not start at the newest sample but at a rising zero crossing,
   which makes the wave stand still. Without this the repaint rate and the tone would be unsynchronized
   and every picture would start at an arbitrary point of the wave, so the curve would jump across the
@@ -99,7 +102,7 @@ many pixels change between two renders with the pointer held still:
   falling inside it, so the scan keeps its distance to the trigger point. Whole samples made the
   picture depend on where the trigger sat between two samples.
 * The signal is read with **cubic** interpolation through four samples. A straight line between two
-  samples is off by about a tenth of a pixel at the highest tone, where a period covers only 29
+  samples is off by about a tenth of a pixel at the highest tone, where a period covers only 27
   samples, and that error moves with the sample grid - enough to make the rounded pixel row flip.
   Cubic interpolation reduced the changing pixels at 1642 Hz from about 270 to about 28 out of 207360,
   and to zero at 311 Hz and below.
@@ -108,8 +111,9 @@ The samples travel from the audio thread to the display through `WaveformBuffer`
 4096 frames per channel. The writer appends samples without any memory barrier and publishes the
 whole block with a single volatile write at the end of `renderBlock`. This keeps the cost in the
 render loop at one store per block instead of one per sample, and it needs no lock - blocking the
-audio thread would be audible. The capacity is several times the window a reader asks for, so the
-writer cannot catch up with a reader in the middle of a copy.
+audio thread would be audible. The capacity is more than twice the window the display asks for, so
+the writer catches up with a reader only if a single copy takes longer than about 47 ms. Even then
+only a single picture mixes older and newer samples.
 
 `MainView` repaints the display with a `javax.swing.Timer` every 16 ms and stops that timer when the
 window closes.
@@ -216,8 +220,8 @@ The project is organized as a single-module Maven project:
 * `src/main/java/module-info.java` - Java module `name.ulbricht.sound`
 * `src/main/java/name/ulbricht/sound/` - Application code
     * `Main` - Entry point, only starts `SoundApp`
-    * `SoundApp` - Application setup: sets the system look and feel, shows the main window and
-      releases the audio output when the window is closed
+    * `SoundApp` - Application setup: sets the system look and feel, shows the main window, or an
+      error message if there is no audio output, and releases the audio output when the window is closed
     * `AppIcons` - Loads the application icon in all sizes and sets it on a window
 * `src/main/java/name/ulbricht/sound/audio/` - Audio synthesis and output
     * `ToneGenerator` - Owns the output line and the render thread, produces the sine tone
@@ -229,13 +233,14 @@ The project is organized as a single-module Maven project:
       parameters and exposes them as bound properties over `PropertyChangeSupport`
     * `ScopeView` - Draws both waveforms and is the surface the pointer is tracked on
 * `src/main/resources/name/ulbricht/sound/icons/` - The window icons, generated
-* `src/test/java/name/ulbricht/sound/` - Test of the generated icon files; it reads them with `ImageIO`
-  and needs no display
+* `src/test/java/name/ulbricht/sound/` - Tests of the generated icon files and of the start without an audio
+  output; they need no display
 * `src/test/java/name/ulbricht/sound/audio/` - Unit tests for the tone generator and the waveform
-  buffer; they render blocks directly and need no audio device. `ToneRendering` does the same for
-  tests in other packages
-* `src/test/java/name/ulbricht/sound/view/` - `ReadmeScreenshotTest`, which renders `docs/screenshot.png`; it
-  runs only with `-Dscreenshot=...`
+  buffer; they render blocks directly or write to a simulated line and need no audio device.
+  `ToneRendering` renders blocks for the tests of both packages
+* `src/test/java/name/ulbricht/sound/view/` - Unit tests for the views and the view model; they paint
+  into an image and play nothing. `ReadmeScreenshotTest` renders `docs/screenshot.png` and runs only
+  with `-Dscreenshot=...`
 * `docs/screenshot.png` - The picture at the top of this file, generated
 * `src/packaging/` - The icons for `jpackage`, generated
 * `tools/IconGenerator.java` - Draws the application icon and writes all icon files

@@ -62,10 +62,24 @@ public final class ToneGenerator implements AutoCloseable {
 
     private final WaveformBuffer waveform = new WaveformBuffer();
 
+    private final LineSource lineSource;
+
     private volatile boolean running;
 
     private SourceDataLine line;
     private Thread thread;
+
+    /// Creates a tone generator for the system audio output. It plays nothing until [#start()] is called.
+    public ToneGenerator() {
+        this(AudioSystem::getSourceDataLine);
+    }
+
+    /// Creates a tone generator for the given audio output; used by tests that must not play anything.
+    ///
+    /// @param lineSource provides the line to write to
+    ToneGenerator(final LineSource lineSource) {
+        this.lineSource = lineSource;
+    }
 
     /// {@return the buffer holding the most recently rendered samples}
     public WaveformBuffer getWaveform() {
@@ -81,9 +95,10 @@ public final class ToneGenerator implements AutoCloseable {
         }
 
         try {
-            this.line = AudioSystem.getSourceDataLine(FORMAT);
+            this.line = this.lineSource.getLine(FORMAT);
             this.line.open(FORMAT, LINE_BLOCKS * BLOCK_FRAMES * BYTES_PER_FRAME);
-        } catch (final LineUnavailableException ex) {
+        } catch (final LineUnavailableException | IllegalArgumentException ex) {
+            // Without any audio device there is no matching line, which is an IllegalArgumentException
             throw new IllegalStateException("Audio output is not available", ex);
         }
         this.line.start();
@@ -111,7 +126,7 @@ public final class ToneGenerator implements AutoCloseable {
             Thread.currentThread().interrupt();
         }
 
-        // Let the buffered audio finish, otherwise closing cuts the tone off with a click
+        // Let the buffered audio finish instead of discarding it
         this.line.drain();
         this.line.stop();
         this.line.close();
@@ -138,15 +153,19 @@ public final class ToneGenerator implements AutoCloseable {
         this.targetVolume = volume;
     }
 
-    /// Renders block after block until [#close()] is called.
+    /// Renders block after block until [#close()] is called or the line fails.
+    ///
+    /// A failed line no longer blocks but accepts less than a whole block. The loop ends
+    /// then, because without that timing it would occupy a processor core.
     ///
     /// Runs on the audio thread. Everything this loop needs is allocated up front.
     private void render() {
         final var block = new byte[BLOCK_FRAMES * BYTES_PER_FRAME];
 
-        while (this.running) {
+        var written = block.length;
+        while (this.running && written == block.length) {
             renderBlock(block);
-            this.line.write(block, 0, block.length);
+            written = this.line.write(block, 0, block.length);
         }
     }
 
@@ -191,5 +210,17 @@ public final class ToneGenerator implements AutoCloseable {
 
         // One barrier per block makes the whole block visible to the display at once
         this.waveform.publish();
+    }
+
+    /// Provides the line the tone is written to.
+    @FunctionalInterface
+    interface LineSource {
+
+        /// Returns a line that is not open yet.
+        ///
+        /// @param format the audio format the line has to support
+        /// @return the line
+        /// @throws LineUnavailableException if the line is in use by another application
+        SourceDataLine getLine(AudioFormat format) throws LineUnavailableException;
     }
 }
