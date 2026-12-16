@@ -74,7 +74,7 @@
         <app.name>Sound</app.name>
         <!-- jpackage accepts only numeric versions -->
         <app.version>1.0.1</app.version>
-        <!-- jpackage icon arguments, set in the platform profiles of projects with an icon; empty: the Java icon -->
+        <!-- jpackage icon arguments, set in the platform profiles; empty: the Java icon -->
         <app.icon.args/>
         <!-- jpackage arguments for files delivered with the application, such as examples; empty: none -->
         <app.content.args/>
