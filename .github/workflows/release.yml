@@ -50,7 +50,7 @@ jobs:
           done
 
       - name: Package with Maven
-        run: ./mvnw --batch-mode -Ppackage package
+        run: ./mvnw --batch-mode -Ppackage verify
 
       - name: Upload the ZIP
         uses: actions/upload-artifact@v7
