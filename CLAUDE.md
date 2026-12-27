@@ -40,7 +40,7 @@ and `ScopeView`.
   `mvnw test -Dtest=ReadmeScreenshotTest -Dscreenshot=docs/screenshot.png`, which plays nothing (the
   tone generator is never started); never edit it by hand; after visible changes to the main
   window, regenerate it and commit it.
-- Stays Swing on purpose. There is no JavaFX dependency, so `jvm.options` and `jlink.options` are empty.
+- Stays Swing on purpose. There is no JavaFX dependency, so `jvm.options` is empty.
 - Starting the application also plays a continuous tone on the user's speakers. Check the launch
   command without starting it: `mvnw compile exec:exec "-Djvm.options=--dry-run"`.
 - The render loop in `ToneGenerator` must not allocate, lock or do I/O besides `SourceDataLine.write`;

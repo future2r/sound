@@ -68,9 +68,9 @@
         <!-- additional JVM options for the tests only (may be empty) -->
         <test.jvm.options/>
         <!-- Modules for the runtime image: the main module plus service providers it needs -->
-        <jlink.modules>${main.module}</jlink.modules>
-        <!-- further jlink options; empty if jvm.options is empty -->
-        <jlink.options/>
+        <jlink.modules>${main.module},jdk.localedata</jlink.modules>
+        <!-- further jlink options (may be empty) -->
+        <jlink.options>--include-locales=en,de</jlink.options>
         <app.name>Sound</app.name>
         <!-- jpackage accepts only numeric versions -->
         <app.version>1.0.2</app.version>
