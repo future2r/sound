@@ -68,9 +68,7 @@ class ToneGeneratorTest {
 
     @Test
     void theToneIsOneContinuousSineAcrossBlocks() {
-        this.generator.setFrequency(1000);
-        this.generator.setPan(-1);
-        this.generator.setVolume(1);
+        setParameters(1000, -1, 1);
         ToneRendering.render(this.generator, 1);
 
         final var left = new float[WaveformBuffer.getCapacity()];
@@ -86,14 +84,10 @@ class ToneGeneratorTest {
 
     @Test
     void jumpingParametersDoNotProduceAStep() {
-        this.generator.setFrequency(55);
-        this.generator.setPan(-1);
-        this.generator.setVolume(1);
+        setParameters(55, -1, 1);
         ToneRendering.render(this.generator, 1);
 
-        this.generator.setFrequency(1760);
-        this.generator.setPan(1);
-        this.generator.setVolume(0.5);
+        setParameters(1760, 1, 0.5);
         ToneRendering.render(this.generator, 0.06);
 
         final var left = new float[WaveformBuffer.getCapacity()];
@@ -110,9 +104,7 @@ class ToneGeneratorTest {
 
     @Test
     void aJumpingFrequencyIsApproachedWithAGlide() {
-        this.generator.setFrequency(55);
-        this.generator.setPan(-1);
-        this.generator.setVolume(1);
+        setParameters(55, -1, 1);
         ToneRendering.render(this.generator, 1);
 
         this.generator.setFrequency(1760);
@@ -133,18 +125,12 @@ class ToneGeneratorTest {
 
     @Test
     void startFailsWithTheDocumentedExceptionIfNoLineIsAvailable() {
-        for (final var cause : List.of(new LineUnavailableException(), new IllegalArgumentException())) {
-            final var unavailable = new ToneGenerator(_ -> {
-                if (cause instanceof LineUnavailableException inUse) {
-                    throw inUse;
-                }
-                throw new IllegalArgumentException(cause);
-            });
-            final var exception = assertThrows(IllegalStateException.class, unavailable::start);
-            assertInstanceOf(cause.getClass(), exception.getCause());
-            // Closing after a failed start does nothing
-            unavailable.close();
-        }
+        assertStartFails(LineUnavailableException.class, _ -> {
+            throw new LineUnavailableException();
+        });
+        assertStartFails(IllegalArgumentException.class, _ -> {
+            throw new IllegalArgumentException();
+        });
     }
 
     @Test
@@ -199,6 +185,21 @@ class ToneGeneratorTest {
 
         assertEquals(1, calls.stream().filter("write"::equals).count());
         assertEquals("close", calls.getLast());
+    }
+
+    private void setParameters(final double frequency, final double pan, final double volume) {
+        this.generator.setFrequency(frequency);
+        this.generator.setPan(pan);
+        this.generator.setVolume(volume);
+    }
+
+    private static void assertStartFails(final Class<? extends Exception> expectedCause,
+            final ToneGenerator.LineSource lineSource) {
+        final var unavailable = new ToneGenerator(lineSource);
+        final var exception = assertThrows(IllegalStateException.class, unavailable::start);
+        assertInstanceOf(expectedCause, exception.getCause());
+        // Closing after a failed start does nothing
+        unavailable.close();
     }
 
     /// Pans the tone and checks the amplitudes of both channels once the glide is over.

@@ -22,7 +22,6 @@ public final class SoundApp {
 
     /// Sets the system look and feel and shows the main window on the event dispatch thread.
     static void launch() {
-        // Use the system look and feel
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (ReflectiveOperationException | UnsupportedLookAndFeelException _) {

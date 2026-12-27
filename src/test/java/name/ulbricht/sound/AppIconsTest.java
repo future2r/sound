@@ -53,6 +53,7 @@ class AppIconsTest {
         final var count = buffer.getShort(4);
         final var sizes = new ArrayList<Integer>();
         for (var index = 0; index < count; index++) {
+            // A header of 6 bytes, then 16 bytes per entry: the width at 0, the data length at 8, its offset at 12
             final var entry = 6 + 16 * index;
             // A width of 256 is stored as 0
             final var width = buffer.get(entry) == 0 ? 256 : Byte.toUnsignedInt(buffer.get(entry));

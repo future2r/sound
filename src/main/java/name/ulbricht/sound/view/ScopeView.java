@@ -133,27 +133,23 @@ public final class ScopeView extends JPanel {
         final var center = area.y + area.height / 2f;
         final var scale = area.height / 2f;
 
-        g2.setColor(GRID_COLOR);
-        g2.drawLine(area.x, Math.round(center), area.x + area.width - 1, Math.round(center));
-
-        g2.setColor(LABEL_COLOR);
-        g2.drawString(label, area.x + 4, area.y + g2.getFontMetrics().getAscent());
+        drawCenterLineAndLabel(g2, area, Math.round(center), label);
 
         if (count <= 1) {
             return;
         }
 
-        final var step = (double) this.displayFrames / area.width;
-        final var steps = Math.max((int) Math.ceil(step) + 1, 2);
+        final var samplesPerColumn = (double) this.displayFrames / area.width;
+        final var scanSteps = Math.max((int) Math.ceil(samplesPerColumn) + 1, 2);
 
         g2.setColor(color);
         for (var column = 0; column < area.width; column++) {
-            final var from = start + column * step;
+            final var from = start + column * samplesPerColumn;
 
             var min = Float.MAX_VALUE;
             var max = -Float.MAX_VALUE;
-            for (var sub = 0; sub <= steps; sub++) {
-                final var value = interpolate(samples, count, from + step * sub / steps);
+            for (var scanStep = 0; scanStep <= scanSteps; scanStep++) {
+                final var value = interpolate(samples, count, from + samplesPerColumn * scanStep / scanSteps);
                 min = Math.min(min, value);
                 max = Math.max(max, value);
             }
@@ -163,13 +159,23 @@ public final class ScopeView extends JPanel {
         }
     }
 
+    /// Draws what is visible in the area of a channel even without a signal.
+    private static void drawCenterLineAndLabel(final Graphics2D g2, final Rectangle area, final int centerRow,
+            final String label) {
+        g2.setColor(GRID_COLOR);
+        g2.drawLine(area.x, centerRow, area.x + area.width - 1, centerRow);
+
+        g2.setColor(LABEL_COLOR);
+        g2.drawString(label, area.x + 4, area.y + g2.getFontMetrics().getAscent());
+    }
+
     /// Reads the signal at a fractional position.
     ///
-    /// Interpolates with a cubic curve through four samples. A straight line between two samples would
-    /// be off by about a tenth of a pixel at the highest tone, where a period covers only 27 samples.
-    /// That error changes with the position of the sample grid and would therefore make the rounded
-    /// pixel row flip back and forth between pictures. The cubic error is about 30 times smaller, so
-    /// this rarely happens.
+    /// Interpolates with a cubic curve (Catmull-Rom spline) through four samples. A straight line
+    /// between two samples would be off by about a tenth of a pixel at the highest tone, where a period
+    /// covers only 27 samples. That error changes with the position of the sample grid and would
+    /// therefore make the rounded pixel row flip back and forth between pictures. The cubic error is
+    /// about 30 times smaller, so this rarely happens.
     ///
     /// @param samples  the samples of the channel
     /// @param count    the number of valid samples

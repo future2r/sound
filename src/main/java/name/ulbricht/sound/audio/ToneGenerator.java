@@ -181,14 +181,8 @@ public final class ToneGenerator implements AutoCloseable {
         var index = 0;
 
         for (var frame = 0; frame < BLOCK_FRAMES; frame++) {
-            this.currentFrequency += (this.targetFrequency - this.currentFrequency) * SMOOTHING_COEFFICIENT;
-            this.currentPan += (this.targetPan - this.currentPan) * SMOOTHING_COEFFICIENT;
-            this.currentVolume += (this.targetVolume - this.currentVolume) * SMOOTHING_COEFFICIENT;
-
-            this.phase += 2 * Math.PI * this.currentFrequency / SAMPLE_RATE;
-            if (this.phase >= 2 * Math.PI) {
-                this.phase -= 2 * Math.PI;
-            }
+            glideParameters();
+            advancePhase();
 
             final var sample = Math.sin(this.phase) * this.currentVolume;
 
@@ -210,6 +204,21 @@ public final class ToneGenerator implements AutoCloseable {
 
         // One barrier per block makes the whole block visible to the display at once
         this.waveform.publish();
+    }
+
+    /// Moves the current parameters one frame closer to their target values.
+    private void glideParameters() {
+        this.currentFrequency += (this.targetFrequency - this.currentFrequency) * SMOOTHING_COEFFICIENT;
+        this.currentPan += (this.targetPan - this.currentPan) * SMOOTHING_COEFFICIENT;
+        this.currentVolume += (this.targetVolume - this.currentVolume) * SMOOTHING_COEFFICIENT;
+    }
+
+    /// Advances the oscillator by one frame, keeping the phase within one turn.
+    private void advancePhase() {
+        this.phase += 2 * Math.PI * this.currentFrequency / SAMPLE_RATE;
+        if (this.phase >= 2 * Math.PI) {
+            this.phase -= 2 * Math.PI;
+        }
     }
 
     /// Provides the line the tone is written to.

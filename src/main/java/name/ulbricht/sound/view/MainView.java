@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseMotionAdapter;
 import java.beans.PropertyChangeEvent;
 
 import javax.swing.BorderFactory;
@@ -91,13 +90,12 @@ public final class MainView extends JPanel {
 
     /// Binds the view model to the UI components.
     private void bindViewModel() {
-        // Listen for view model property changes
         this.viewModel.addPropertyChangeListener(this::onViewModelPropertyChanged);
 
         // Track the pointer on the control surface. The listeners belong to the surface rather than
         // to the view, because Swing delivers a mouse event to the innermost component only and does
-        // not pass it on to the parent.
-        this.scopeView.addMouseMotionListener(new MouseMotionAdapter() {
+        // not pass it on to the parent. A press counts as well, because it need not follow a movement.
+        final var pointerTracker = new MouseAdapter() {
             @Override
             public void mouseMoved(final MouseEvent event) {
                 updatePointer(event);
@@ -107,18 +105,17 @@ public final class MainView extends JPanel {
             public void mouseDragged(final MouseEvent event) {
                 updatePointer(event);
             }
-        });
 
-        // Turning the wheel away from the user yields a negative rotation but should raise the volume
-        this.scopeView.addMouseWheelListener(event -> this.viewModel.changeVolume(-event.getWheelRotation()));
-
-        // Apply the position of a press as well, which need not follow a movement
-        this.scopeView.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(final MouseEvent event) {
                 updatePointer(event);
             }
-        });
+        };
+        this.scopeView.addMouseMotionListener(pointerTracker);
+        this.scopeView.addMouseListener(pointerTracker);
+
+        // Turning the wheel away from the user yields a negative rotation but should raise the volume
+        this.scopeView.addMouseWheelListener(event -> this.viewModel.changeVolume(-event.getWheelRotation()));
     }
 
     /// Handles view model property changes.
