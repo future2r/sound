@@ -87,7 +87,7 @@ class ReadmeScreenshotTest {
     /// Lays out the component tree without a window.
     private static void layout(final Component component) {
         component.doLayout();
-        if (component instanceof Container container) {
+        if (component instanceof final Container container) {
             for (final var child : container.getComponents()) {
                 layout(child);
             }
